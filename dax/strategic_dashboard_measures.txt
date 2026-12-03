@@ -1,0 +1,996 @@
+// Poland Power Transition: all DAX measures (73), table 'Measures Table'.
+// Exported from the saved model. Grouped by display folder; each measure starts with its description.
+
+// ======================================================================
+// Folder: Base (10 measures)
+// ======================================================================
+
+// Generation from hard coal and lignite, TWh.  [format: #,0.000]
+Coal TWh =
+SUM ( fact_power_monthly[coal_twh] )
+
+// Lifecycle emissions from electricity generation, million tonnes CO2-equivalent (Ember).  [format: #,0.000]
+Emissions MtCO2e =
+SUM ( fact_power_monthly[total_emissions_mtco2e] )
+
+// Generation from coal, gas and other fossil fuels, TWh.  [format: #,0.000]
+Fossil TWh =
+SUM ( fact_power_monthly[fossil_twh] )
+
+// Generation from the fuel-mix table; use with fuel or fuel_group. Matches Total Generation TWh within rounding.  [format: #,0.000]
+Fuel Mix TWh =
+SUM ( fact_fuel_mix_monthly[generation_twh] )
+
+// Generation from natural gas, TWh.  [format: #,0.000]
+Gas TWh =
+SUM ( fact_power_monthly[gas_twh] )
+
+// Imports minus exports, TWh. Negative means the area exported more than it imported.  [format: #,0.000]
+Net Imports TWh =
+SUM ( fact_power_monthly[net_imports_twh] )
+
+// Generation from renewables (wind, solar, hydro, bioenergy, other renewables), TWh.  [format: #,0.000]
+Renewables TWh =
+SUM ( fact_power_monthly[renewables_twh] )
+
+// Generation from solar, TWh.  [format: #,0.000]
+Solar TWh =
+SUM ( fact_power_monthly[solar_twh] )
+
+// Electricity generated in the selected area and period, TWh (Ember Total generation row).  [format: #,0.000]
+Total Generation TWh =
+SUM ( fact_power_monthly[total_generation_twh] )
+
+// Generation from onshore and offshore wind, TWh.  [format: #,0.000]
+Wind TWh =
+SUM ( fact_power_monthly[wind_twh] )
+
+// ======================================================================
+// Folder: Share (3 measures)
+// ======================================================================
+
+// Coal as % of generation in the selected period (ratio of sums).  [format: 0.0"%"]
+Coal Share % =
+DIVIDE ( [Coal TWh], [Total Generation TWh] ) * 100
+
+// Grams CO2e per kWh generated in the selected period (emissions Mt / generation TWh x 1000).  [format: #,0]
+Emissions Intensity g/kWh =
+DIVIDE ( [Emissions MtCO2e] * 1000, [Total Generation TWh] )
+
+// Renewables as % of generation in the selected period (ratio of sums).  [format: 0.0"%"]
+Renewables Share % =
+DIVIDE ( [Renewables TWh], [Total Generation TWh] ) * 100
+
+// ======================================================================
+// Folder: R12M (9 measures)
+// ======================================================================
+
+// Coal generation in the 12 months ending at Latest Data Month, TWh.  [format: #,0.0]
+Coal R12M TWh =
+VAR _end = [Latest Data Month]
+RETURN
+    IF (
+        [R12M Complete],
+        CALCULATE ( [Coal TWh], DATESINPERIOD ( dim_date[Date], _end, -12, MONTH ) )
+    )
+
+// Emissions in the 12 months ending at Latest Data Month, MtCO2e.  [format: #,0.0]
+Emissions R12M MtCO2e =
+VAR _end = [Latest Data Month]
+RETURN
+    IF (
+        [R12M Complete],
+        CALCULATE ( [Emissions MtCO2e], DATESINPERIOD ( dim_date[Date], _end, -12, MONTH ) )
+    )
+
+// Fuel-mix generation in the 12 months ending at Latest Data Month, TWh. Use with fuel or fuel_group.  [format: #,0.0]
+Fuel Mix R12M TWh =
+VAR _end = [Latest Data Month]
+RETURN
+    IF (
+        [R12M Complete],
+        CALCULATE ( [Fuel Mix TWh], DATESINPERIOD ( dim_date[Date], _end, -12, MONTH ) )
+    )
+
+// Gas generation in the 12 months ending at Latest Data Month, TWh.  [format: #,0.0]
+Gas R12M TWh =
+VAR _end = [Latest Data Month]
+RETURN
+    IF (
+        [R12M Complete],
+        CALCULATE ( [Gas TWh], DATESINPERIOD ( dim_date[Date], _end, -12, MONTH ) )
+    )
+
+// Last month with data in the current filter context; the end of every rolling-12-month window.  [format: mmm yyyy]
+Latest Data Month =
+MAX ( fact_power_monthly[month_start] )
+
+// Net imports in the 12 months ending at Latest Data Month, TWh. Negative = net exporter over the year.  [format: #,0.00]
+Net Imports R12M TWh =
+VAR _end = [Latest Data Month]
+RETURN
+    IF (
+        [R12M Complete],
+        CALCULATE ( [Net Imports TWh], DATESINPERIOD ( dim_date[Date], _end, -12, MONTH ) )
+    )
+
+// TRUE when a full 12 months of data end at Latest Data Month. Stops partial windows (before Dec 2016) from showing.
+R12M Complete =
+VAR _end = [Latest Data Month]
+RETURN
+    IF (
+        ISBLANK ( _end ),
+        FALSE (),
+        CALCULATE (
+            DISTINCTCOUNT ( fact_power_monthly[month_start] ),
+            DATESINPERIOD ( dim_date[Date], _end, -12, MONTH )
+        ) = 12
+    )
+
+// Renewables generation in the 12 months ending at Latest Data Month, TWh.  [format: #,0.0]
+Renewables R12M TWh =
+VAR _end = [Latest Data Month]
+RETURN
+    IF (
+        [R12M Complete],
+        CALCULATE ( [Renewables TWh], DATESINPERIOD ( dim_date[Date], _end, -12, MONTH ) )
+    )
+
+// Generation in the 12 months ending at Latest Data Month, TWh.  [format: #,0.0]
+Total Generation R12M TWh =
+VAR _end = [Latest Data Month]
+RETURN
+    IF (
+        [R12M Complete],
+        CALCULATE ( [Total Generation TWh], DATESINPERIOD ( dim_date[Date], _end, -12, MONTH ) )
+    )
+
+// ======================================================================
+// Folder: KPI (4 measures)
+// ======================================================================
+
+// Coal as % of generation over the 12 months ending at Latest Data Month.  [format: 0.0"%"]
+Coal Share R12M % =
+DIVIDE ( [Coal R12M TWh], [Total Generation R12M TWh] ) * 100
+
+// Grams CO2e per kWh generated over the 12 months ending at Latest Data Month.  [format: #,0]
+Emissions Intensity R12M g/kWh =
+DIVIDE ( [Emissions R12M MtCO2e] * 1000, [Total Generation R12M TWh] )
+
+// Gas as % of generation over the 12 months ending at Latest Data Month.  [format: 0.0"%"]
+Gas Share R12M % =
+DIVIDE ( [Gas R12M TWh], [Total Generation R12M TWh] ) * 100
+
+// Headline KPI. Renewables as % of generation over the 12 months ending at Latest Data Month.  [format: 0.0"%"]
+Renewables Share R12M % =
+DIVIDE ( [Renewables R12M TWh], [Total Generation R12M TWh] ) * 100
+
+// ======================================================================
+// Folder: Change (7 measures)
+// ======================================================================
+
+// Change in the rolling-12-month coal share versus the same window a year earlier, pp.  [format: +0.0" pp";-0.0" pp";0.0" pp"]
+Coal Share R12M Change pp =
+VAR _end = [Latest Data Month]
+VAR _now = [Coal Share R12M %]
+VAR _prev = CALCULATE ( [Coal Share R12M %], dim_date[Date] = EDATE ( _end, -12 ) )
+RETURN
+    IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _prev ), _now - _prev )
+
+// % change in rolling-12-month emissions intensity versus a year earlier. Negative means cleaner electricity.  [format: +0.0%;-0.0%;0.0%]
+Emissions Intensity R12M Change % =
+VAR _end = [Latest Data Month]
+VAR _now = [Emissions Intensity R12M g/kWh]
+VAR _prev = CALCULATE ( [Emissions Intensity R12M g/kWh], dim_date[Date] = EDATE ( _end, -12 ) )
+RETURN
+    IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _prev ), DIVIDE ( _now - _prev, _prev ) )
+
+// % change in emissions over the latest 12 months versus the same window a year earlier.  [format: +0.0%;-0.0%;0.0%]
+Emissions R12M Change % =
+VAR _end = [Latest Data Month]
+VAR _now = [Emissions R12M MtCO2e]
+VAR _prev = CALCULATE ( [Emissions R12M MtCO2e], dim_date[Date] = EDATE ( _end, -12 ) )
+RETURN
+    IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _prev ), DIVIDE ( _now - _prev, _prev ) )
+
+// Change in 12-month generation by fuel versus the same window 3 years earlier, TWh. Use with fuel_group to show what replaced coal.  [format: +#,0.0;-#,0.0;0.0]
+Fuel Mix R12M Change 3Y TWh =
+VAR _end = [Latest Data Month]
+VAR _now = [Fuel Mix R12M TWh]
+VAR _then = CALCULATE ( [Fuel Mix R12M TWh], dim_date[Date] = EDATE ( _end, -36 ) )
+RETURN
+    IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _then ), _now - _then )
+
+// Change in the rolling-12-month gas share versus the same window a year earlier, pp.  [format: +0.0" pp";-0.0" pp";0.0" pp"]
+Gas Share R12M Change pp =
+VAR _end = [Latest Data Month]
+VAR _now = [Gas Share R12M %]
+VAR _prev = CALCULATE ( [Gas Share R12M %], dim_date[Date] = EDATE ( _end, -12 ) )
+RETURN
+    IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _prev ), _now - _prev )
+
+// % change in rolling-12-month emissions intensity from the first complete window (Dec 2016) to the latest month.  [format: +0.0%;-0.0%;0.0%]
+Intensity Change since Baseline % =
+VAR _now = [Emissions Intensity R12M g/kWh]
+VAR _base = [Baseline Intensity g/kWh]
+RETURN
+    IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _base ), DIVIDE ( _now - _base, _base ) )
+
+// Change in the rolling-12-month renewables share versus the same window a year earlier, pp.  [format: +0.0" pp";-0.0" pp";0.0" pp"]
+Renewables Share R12M Change pp =
+VAR _end = [Latest Data Month]
+VAR _now = [Renewables Share R12M %]
+VAR _prev = CALCULATE ( [Renewables Share R12M %], dim_date[Date] = EDATE ( _end, -12 ) )
+RETURN
+    IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _prev ), _now - _prev )
+
+// ======================================================================
+// Folder: Benchmark (8 measures)
+// ======================================================================
+
+// Rolling-12-month emissions intensity in the first complete window (Dec 2016), g CO2e per kWh.  [format: #,0]
+Baseline Intensity g/kWh =
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+RETURN
+    IF ( NOT ISBLANK ( _first ), CALCULATE ( [Emissions Intensity R12M g/kWh], dim_date[Date] = _first ) )
+
+// Pearson correlation between the monthly rolling-12-month coal share and emissions intensity since Dec 2016. Close to 1 means intensity moves with coal.  [format: 0.000]
+Coal Intensity Correlation =
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _s =
+    FILTER (
+        ADDCOLUMNS (
+            _months,
+            "@x", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Coal Share R12M %], dim_date[Date] = _m ),
+            "@y", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Emissions Intensity R12M g/kWh], dim_date[Date] = _m )
+        ),
+        NOT ISBLANK ( [@x] ) && NOT ISBLANK ( [@y] )
+    )
+VAR _mx = AVERAGEX ( _s, [@x] )
+VAR _my = AVERAGEX ( _s, [@y] )
+VAR _cov = SUMX ( _s, ( [@x] - _mx ) * ( [@y] - _my ) )
+VAR _vx = SUMX ( _s, ( [@x] - _mx ) ^ 2 )
+VAR _vy = SUMX ( _s, ( [@y] - _my ) ^ 2 )
+RETURN
+    DIVIDE ( _cov, SQRT ( _vx * _vy ) )
+
+// EU rolling-12-month coal share, whatever area is selected. For side-by-side comparison with Poland.  [format: 0.0"%"]
+Coal Share R12M EU % =
+CALCULATE ( [Coal Share R12M %], dim_area[area] = "EU" )
+
+// EU rolling-12-month emissions intensity, whatever area is selected.  [format: #,0]
+Emissions Intensity R12M EU g/kWh =
+CALCULATE ( [Emissions Intensity R12M g/kWh], dim_area[area] = "EU" )
+
+// EU % change in rolling-12-month emissions intensity since Dec 2016, whatever area is selected.  [format: +0.0%;-0.0%;0.0%]
+Intensity Change since Baseline EU % =
+CALCULATE ( [Intensity Change since Baseline %], dim_area[area] = "EU" )
+
+// How many times higher the selected area's rolling-12-month emissions intensity is than the EU's.  [format: 0.0"x"]
+Intensity vs EU Ratio =
+DIVIDE ( [Emissions Intensity R12M g/kWh], [Emissions Intensity R12M EU g/kWh] )
+
+// Percentage points the selected area's rolling-12-month renewables share is below the EU's.  [format: 0.0" pp"]
+Renewables Gap to EU pp =
+VAR _eu = [Renewables Share R12M EU %]
+VAR _share = [Renewables Share R12M %]
+RETURN
+    IF ( NOT ISBLANK ( _eu ) && NOT ISBLANK ( _share ), _eu - _share )
+
+// EU rolling-12-month renewables share, whatever area is selected. For side-by-side comparison with Poland.  [format: 0.0"%"]
+Renewables Share R12M EU % =
+CALCULATE ( [Renewables Share R12M %], dim_area[area] = "EU" )
+
+// ======================================================================
+// Folder: Target (13 measures)
+// ======================================================================
+
+// Average yearly gain in the rolling-12-month renewables share over the last 3 years, pp per year.  [format: 0.0" pp"]
+Achieved Pace pp per Year =
+VAR _end = [Latest Data Month]
+VAR _now = [Renewables Share R12M %]
+VAR _then = CALCULATE ( [Renewables Share R12M %], dim_date[Date] = EDATE ( _end, -36 ) )
+RETURN
+    IF ( NOT ISBLANK ( _now ) && NOT ISBLANK ( _then ), ( _now - _then ) / 3 )
+
+// Rolling-12-month renewables share in the first complete window (Dec 2016). Starting point for the UN progress assessment.  [format: 0.0"%"]
+Baseline Share % =
+VAR _first =
+    CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+RETURN
+    IF (
+        NOT ISBLANK ( _first ),
+        CALCULATE ( [Renewables Share R12M %], dim_date[Date] = EDATE ( _first, 11 ) )
+    )
+
+// Achieved pace as a share of required pace. 100% means on track for the target.  [format: 0%]
+Pace Ratio =
+DIVIDE ( [Achieved Pace pp per Year], [Required Pace pp per Year] )
+
+// UN SDG progress method: share of the distance from baseline (Dec 2016) to target that would be covered by the target year at the current pace.  [format: 0%]
+Progress Ratio =
+VAR _base = [Baseline Share %]
+VAR _proj = [Projected Share at Target Year %]
+VAR _target = [Renewables Target %]
+RETURN
+    IF (
+        NOT ISBLANK ( _base ) && NOT ISBLANK ( _proj ) && NOT ISBLANK ( _target ),
+        DIVIDE ( _proj - _base, _target - _base )
+    )
+
+// Renewables share expected in the target year if the 3-year achieved pace continues (straight-line projection).  [format: 0.0"%"]
+Projected Share at Target Year % =
+VAR _share = [Renewables Share R12M %]
+VAR _pace = [Achieved Pace pp per Year]
+VAR _years = [Years Left to Target]
+RETURN
+    IF (
+        NOT ISBLANK ( _share ) && NOT ISBLANK ( _pace ) && NOT ISBLANK ( _years ),
+        _share + _pace * _years
+    )
+
+// 2030 renewables share target from dim_targets (KPEiK, lower end of the scenario range). Blank unless one area is selected; blank for EU (no target).  [format: 0.0"%"]
+Renewables Target % =
+IF ( HASONEVALUE ( dim_area[area] ), MAX ( dim_targets[target_pct] ) )
+
+// Percentage points per year the renewables share must gain to reach the target on time.  [format: 0.0" pp"]
+Required Pace pp per Year =
+DIVIDE ( [Target Gap pp], [Years Left to Target] )
+
+// Straight line from the latest rolling-12-month share to the target in December of the target year; shown only from the latest data month onwards. Draws the dashed required path on the trend chart.  [format: 0.0"%"]
+Required Path % =
+VAR _last =
+    CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _month = MIN ( dim_date[Date] )
+VAR _year = [Target Year]
+VAR _target = [Renewables Target %]
+VAR _start = CALCULATE ( [Renewables Share R12M %], dim_date[Date] = _last )
+VAR _end = IF ( NOT ISBLANK ( _year ), DATE ( _year, 12, 1 ) )
+RETURN
+    IF (
+        NOT ISBLANK ( _end ) && NOT ISBLANK ( _start )
+            && _month >= _last && _month <= _end,
+        _start + ( _target - _start ) * DATEDIFF ( _last, _month, MONTH ) / DATEDIFF ( _last, _end, MONTH )
+    )
+
+// Hex colour for the status badge, same bands as Status Label. Use with conditional formatting (Format style: Field value).
+Status Colour =
+VAR _r = [Progress Ratio]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( _r ), BLANK (),
+        _r >= 0.95, "#3DDC97",
+        _r >= 0.50, "#F2B84B",
+        _r >= 0.10, "#F28C4B",
+        "#F0706A"
+    )
+
+// Verdict using the UN SDG progress bands on Progress Ratio (>=0.95 on track; 0.50-0.95 moderate; 0.10-0.50 marginal; 0-0.10 stagnation; <0 regression).
+Status Label =
+VAR _r = [Progress Ratio]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( _r ), BLANK (),
+        _r >= 0.95, "On track",
+        _r >= 0.50, "Moderate progress, acceleration needed",
+        _r >= 0.10, "Marginal progress, significant acceleration needed",
+        _r >= 0, "Stagnation",
+        "Regression"
+    )
+
+// Percentage points the rolling-12-month renewables share is below the target.  [format: 0.0" pp"]
+Target Gap pp =
+VAR _target = [Renewables Target %]
+VAR _share = [Renewables Share R12M %]
+RETURN
+    IF ( NOT ISBLANK ( _target ) && NOT ISBLANK ( _share ), _target - _share )
+
+// Year the target applies to. Blank unless one area with a target is selected.  [format: 0]
+Target Year =
+IF ( HASONEVALUE ( dim_area[area] ), MAX ( dim_targets[target_year] ) )
+
+// Years from Latest Data Month until the 12-month window ending December of the target year.  [format: 0.0]
+Years Left to Target =
+VAR _end = [Latest Data Month]
+VAR _year = [Target Year]
+RETURN
+    IF (
+        NOT ISBLANK ( _end ) && NOT ISBLANK ( _year ),
+        DATEDIFF ( _end, DATE ( _year, 12, 1 ), MONTH ) / 12
+    )
+
+// ======================================================================
+// Folder: Text (3 measures)
+// ======================================================================
+
+// Subtitle for the main trend chart: achieved pace against the pace needed to reach the target. Needs area = Poland.
+Pace Subtitle =
+VAR _ach = [Achieved Pace pp per Year]
+VAR _req = [Required Pace pp per Year]
+VAR _target = [Renewables Target %]
+VAR _year = [Target Year]
+RETURN
+    IF (
+        NOT ISBLANK ( _ach ) && NOT ISBLANK ( _req ),
+        "Rising " & FORMAT ( _ach, "0.0" ) & " pp a year; reaching " & FORMAT ( _target, "0.0" ) & "% by " & _year
+            & " needs " & FORMAT ( _req, "0.0" ) & " pp a year."
+    )
+
+// Subtitle for the coal-vs-intensity scatter on page 3, including the correlation. Needs area = Poland.
+Scatter Subtitle =
+"Correlation " & FORMAT ( [Coal Intensity Correlation], "0.000" ) & ". Each dot is one month (rolling 12 months), Poland."
+
+// Page 1 subtitle: the projected share at the current pace and the shortfall against the target, as a sentence. Needs area = Poland.
+Verdict Subtitle =
+VAR _proj = [Projected Share at Target Year %]
+VAR _target = [Renewables Target %]
+VAR _year = [Target Year]
+RETURN
+    IF (
+        NOT ISBLANK ( _proj ) && NOT ISBLANK ( _target ),
+        "At its recent pace, renewables would reach about " & FORMAT ( _proj, "0.0" ) & "% of Poland's electricity by " & _year & ", "
+            & FORMAT ( _target - _proj, "0.0" ) & " pp short of the " & FORMAT ( _target, "0.0" ) & "% target."
+    )
+
+// ======================================================================
+// Folder: HTML (16 measures)
+// ======================================================================
+
+// Page 1 title and verdict sentence as HTML, for the HTML Content visual. Needs area = Poland.
+HTML Header Page 1 =
+VAR _title = "Is Poland on track for its 2030 renewables target?"
+VAR _sub = [Verdict Subtitle]
+RETURN
+    "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+        & "<div style='font-size:20px;font-weight:600'>" & _title & "</div>"
+        & "<div style='font-size:13px;color:#8FA3AB;margin-top:4px'>" & _sub & "</div>"
+        & "</div>"
+
+// Page 2 title and verdict sentence as HTML: 3-year change in coal, renewables and other fossil generation, and the net change in fossil generation. Needs area = Poland.
+HTML Header Page 2 =
+VAR _coal = CALCULATE ( [Fuel Mix R12M Change 3Y TWh], fact_fuel_mix_monthly[fuel_group] = "Coal" )
+VAR _ren = CALCULATE ( [Fuel Mix R12M Change 3Y TWh], fact_fuel_mix_monthly[fuel_group] = "Renewables" )
+VAR _oth = CALCULATE ( [Fuel Mix R12M Change 3Y TWh], fact_fuel_mix_monthly[fuel_group] IN { "Gas", "Other fossil" } )
+VAR _fossil = _coal + _oth
+VAR _sub =
+    IF (
+        NOT ISBLANK ( _coal ) && NOT ISBLANK ( _ren ),
+        "Comparing the last 12 months with the same months three years earlier, coal generation " & IF ( _coal < 0, "fell by ", "rose by " ) & FORMAT ( ABS ( _coal ), "0.0" )
+            & " TWh and renewables " & IF ( _ren >= 0, "added ", "lost " ) & FORMAT ( ABS ( _ren ), "0.0" ) & " TWh, but gas and other fossil fuels "
+            & IF ( _oth >= 0, "added ", "lost " ) & FORMAT ( ABS ( _oth ), "0.0" ) & " TWh, so fossil generation as a whole " & IF ( _fossil > 0, "rose by ", "fell by " ) & FORMAT ( ABS ( _fossil ), "0.0" ) & " TWh."
+    )
+RETURN
+    "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+        & "<div style='font-size:20px;font-weight:600'>What is replacing coal?</div>"
+        & "<div style='font-size:13px;color:#8FA3AB;margin-top:4px'>" & _sub & "</div>"
+        & "</div>"
+
+// Page 3 title and verdict sentence as HTML: latest intensity, multiple of the EU, change since 2016 and over the last year. Needs area = Poland.
+HTML Header Page 3 =
+VAR _int = [Emissions Intensity R12M g/kWh]
+VAR _ratio = [Intensity vs EU Ratio]
+VAR _since = [Intensity Change since Baseline %]
+VAR _yoy = [Emissions Intensity R12M Change %]
+VAR _sub =
+    IF (
+        NOT ISBLANK ( _int ),
+        "Each kWh generated in Poland over the last 12 months came with " & FORMAT ( _int, "0" ) & " g of CO2e, " & FORMAT ( _ratio, "0.0" ) & " times the EU average. That is "
+            & FORMAT ( ABS ( _since ), "0%" ) & IF ( _since < 0, " lower", " higher" ) & " than in 2016, but intensity " & IF ( _yoy > 0, "rose", "fell" ) & " " & FORMAT ( ABS ( _yoy ), "0.0%" ) & " in the last year."
+    )
+RETURN
+    "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+        & "<div style='font-size:20px;font-weight:600'>Is it cutting emissions?</div>"
+        & "<div style='font-size:13px;color:#8FA3AB;margin-top:4px'>" & _sub & "</div>"
+        & "</div>"
+
+// Hero tile: rolling-12-month renewables share as a thin arc gauge (0 to 100%) with a target marker, the share in large type, the target line and the UN status badge. HTML/SVG for the HTML Content visual. Needs area = Poland.
+HTML Hero Gauge =
+VAR _share = [Renewables Share R12M %]
+VAR _target = [Renewables Target %]
+VAR _year = [Target Year]
+VAR _status = [Status Label]
+VAR _col = [Status Colour]
+VAR _month = FORMAT ( [Latest Data Month], "mmm yyyy" )
+VAR _f = DIVIDE ( _share, 100 )
+VAR _t = DIVIDE ( _target, 100 )
+VAR _x = 100 - 80 * COS ( PI () * _f )
+VAR _y = 100 - 80 * SIN ( PI () * _f )
+VAR _tx1 = 100 - 66 * COS ( PI () * _t )
+VAR _ty1 = 100 - 66 * SIN ( PI () * _t )
+VAR _tx2 = 100 - 94 * COS ( PI () * _t )
+VAR _ty2 = 100 - 94 * SIN ( PI () * _t )
+VAR _lx = 100 - 106 * COS ( PI () * _t )
+VAR _ly = 100 - 106 * SIN ( PI () * _t )
+VAR _svg =
+    "<svg viewBox='0 -18 200 144' width='100%' style='max-width:260px'>"
+        & "<path d='M20,100 A80,80 0 0 1 180,100' fill='none' stroke='#24363E' stroke-width='14' stroke-linecap='round'/>"
+        & "<path d='M20,100 A80,80 0 0 1 " & FORMAT ( _x, "0.00" ) & "," & FORMAT ( _y, "0.00" ) & "' fill='none' stroke='#3DDC97' stroke-width='14' stroke-linecap='round'/>"
+        & "<line x1='" & FORMAT ( _tx1, "0.00" ) & "' y1='" & FORMAT ( _ty1, "0.00" ) & "' x2='" & FORMAT ( _tx2, "0.00" ) & "' y2='" & FORMAT ( _ty2, "0.00" ) & "' stroke='#E8EEF0' stroke-width='2.5'/>"
+        & "<text x='" & FORMAT ( _lx, "0.00" ) & "' y='" & FORMAT ( _ly, "0.00" ) & "' text-anchor='middle' font-size='9' fill='#8FA3AB'>target " & FORMAT ( _target, "0.0" ) & "%</text>"
+        & "<text x='100' y='92' text-anchor='middle' font-size='30' font-weight='600' fill='#E8EEF0'>" & FORMAT ( _share, "0.0" ) & "%</text>"
+        & "<text x='20' y='121' text-anchor='middle' font-size='9' fill='#8FA3AB'>0%</text>"
+        & "<text x='180' y='121' text-anchor='middle' font-size='9' fill='#8FA3AB'>100%</text>"
+        & "</svg>"
+RETURN
+    IF (
+        NOT ISBLANK ( _share ) && NOT ISBLANK ( _target ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;text-align:center;padding:4px 6px'>"
+            & "<div style='text-align:left;font-size:17px;font-weight:600'>Renewables share of electricity</div>"
+            & "<div style='text-align:left;font-size:13px;color:#8FA3AB;margin-bottom:6px'>12 months to " & _month & "</div>"
+            & _svg
+            & "<div style='font-size:15px;color:#8FA3AB;margin-top:2px'>/ " & FORMAT ( _target, "0.0" ) & "% target by " & _year & "</div>"
+            & "<div style='display:inline-block;margin-top:10px;padding:4px 12px;border-radius:12px;background:" & _col & ";color:#0E1A1F;font-size:13px;font-weight:600'>" & _status & "</div>"
+            & "<div style='font-size:12px;color:#8FA3AB;margin-top:6px'>UN SDG method: credits progress since 2016</div>"
+            & "</div>"
+    )
+
+// Hero tile: rolling-12-month emissions intensity in large type, Poland and EU as horizontal bars on one scale, the multiple of the EU as a badge and the change vs a year earlier. Needs area = Poland.
+HTML Hero Intensity =
+VAR _pl = [Emissions Intensity R12M g/kWh]
+VAR _eu = [Emissions Intensity R12M EU g/kWh]
+VAR _ratio = [Intensity vs EU Ratio]
+VAR _yoy = [Emissions Intensity R12M Change %]
+VAR _month = FORMAT ( [Latest Data Month], "mmm yyyy" )
+VAR _max = MAX ( _pl, _eu )
+VAR _wPL = FORMAT ( DIVIDE ( _pl, _max ) * 100, "0.0" )
+VAR _wEU = FORMAT ( DIVIDE ( _eu, _max ) * 100, "0.0" )
+RETURN
+    IF (
+        NOT ISBLANK ( _pl ) && NOT ISBLANK ( _eu ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:17px;font-weight:600'>Carbon intensity of electricity</div>"
+            & "<div style='font-size:13px;color:#8FA3AB;margin-bottom:8px'>12 months to " & _month & ", lifecycle emissions</div>"
+            & "<div style='font-size:44px;font-weight:600;line-height:1'>" & FORMAT ( _pl, "0" ) & "<span style='font-size:16px;font-weight:400;color:#8FA3AB'> g CO2e per kWh</span></div>"
+            & "<div style='margin-top:6px'><span style='font-size:13px;padding:3px 10px;border-radius:10px;background:" & IF ( _yoy > 0, "rgba(240,112,106,0.15);color:#F0706A", "rgba(61,220,151,0.15);color:#3DDC97" ) & "'>"
+            & IF ( _yoy > 0, "&#9650; ", "&#9660; " ) & FORMAT ( ABS ( _yoy ), "0.0%" ) & " vs a year earlier</span></div>"
+            & "<div style='margin-top:14px;font-size:13px;color:#8FA3AB'>Poland</div>"
+            & "<div style='display:flex;align-items:center;gap:8px'><div style='height:14px;border-radius:7px;background:#C9D4D9;width:" & _wPL & "%'></div><span style='font-size:14px'>" & FORMAT ( _pl, "0" ) & "</span></div>"
+            & "<div style='margin-top:8px;font-size:13px;color:#8FA3AB'>EU</div>"
+            & "<div style='display:flex;align-items:center;gap:8px'><div style='height:14px;border-radius:7px;background:#2459EA;width:" & _wEU & "%'></div><span style='font-size:14px'>" & FORMAT ( _eu, "0" ) & "</span></div>"
+            & "<div style='display:inline-block;margin-top:12px;padding:4px 12px;border-radius:12px;background:#F0706A;color:#0E1A1F;font-size:13px;font-weight:600'>" & FORMAT ( _ratio, "0.0" ) & " times the EU average</div>"
+            & "</div>"
+    )
+
+// Page 1 takeaways written as sentences with live numbers (current share vs 2016, last-year change, required vs achieved pace, projected share vs EU), plus the source line. Needs area = Poland.
+HTML Takeaways Page 1 =
+VAR _base = [Baseline Share %]
+VAR _share = [Renewables Share R12M %]
+VAR _chg = [Renewables Share R12M Change pp]
+VAR _req = [Required Pace pp per Year]
+VAR _ach = [Achieved Pace pp per Year]
+VAR _target = [Renewables Target %]
+VAR _year = [Target Year]
+VAR _proj = [Projected Share at Target Year %]
+VAR _eu = [Renewables Share R12M EU %]
+VAR _latest = [Latest Data Month]
+VAR _p1 =
+    "Renewables made up " & FORMAT ( _share, "0.0" ) & "% of Poland's electricity in the 12 months to " & FORMAT ( _latest, "mmmm yyyy" )
+        & ", " & FORMAT ( DIVIDE ( _share, _base ), "0.0" ) & " times the " & FORMAT ( _base, "0.0" ) & "% of 2016. "
+        & IF ( _chg >= 0, "The last year added only " & FORMAT ( _chg, "0.0" ) & " pp.", "The last year lost " & FORMAT ( ABS ( _chg ), "0.0" ) & " pp." )
+VAR _p2 =
+    "Reaching " & FORMAT ( _target, "0.0" ) & "% by " & _year & " now takes " & FORMAT ( _req, "0.0" ) & " pp a year, "
+        & FORMAT ( DIVIDE ( _req, _ach ), "0.0" ) & " times the " & FORMAT ( _ach, "0.0" ) & " pp a year achieved over the last three years."
+VAR _p3 =
+    "At that pace the share would be about " & FORMAT ( _proj, "0.0" ) & "% in " & _year
+        & IF ( _proj < _eu, ", still below the EU's " & FORMAT ( _eu, "0.0" ) & "% today.", ", above the EU's " & FORMAT ( _eu, "0.0" ) & "% today." )
+RETURN
+    IF (
+        NOT ISBLANK ( _share ) && NOT ISBLANK ( _req ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 8px'>"
+            & "<div style='font-size:16px;font-weight:600;margin-bottom:6px'>What this means</div>"
+            & "<div style='font-size:15px;line-height:1.55;color:#C9D4D9'>" & _p1 & " " & _p2 & " " & _p3 & "</div>"
+            & "<div style='font-size:12px;color:#8FA3AB;margin-top:8px'>Source: Ember monthly electricity data (CC BY 4.0), Jan 2016 to " & FORMAT ( _latest, "mmm yyyy" )
+            & ". R12M = rolling 12 months. Target: KPEiK (June 2026), lower end of the scenario range. Status bands: UN SDG progress assessment.</div>"
+            & "</div>"
+    )
+
+// Page 2 takeaways with live numbers (coal share vs EU and its change, gas share now vs three years earlier, net imports now vs three years earlier), plus the source line. Needs area = Poland.
+HTML Takeaways Page 2 =
+VAR _end = [Latest Data Month]
+VAR _coal = [Coal Share R12M %]
+VAR _coalEU = [Coal Share R12M EU %]
+VAR _cchg = [Coal Share R12M Change pp]
+VAR _gas = [Gas Share R12M %]
+VAR _gas3 = CALCULATE ( [Gas Share R12M %], dim_date[Date] = EDATE ( _end, -36 ) )
+VAR _imp = [Net Imports R12M TWh]
+VAR _imp3 = CALCULATE ( [Net Imports R12M TWh], dim_date[Date] = EDATE ( _end, -36 ) )
+VAR _impText = IF ( _imp < 0, "net exports of " & FORMAT ( ABS ( _imp ), "0.0" ) & " TWh", "net imports of " & FORMAT ( _imp, "0.0" ) & " TWh" )
+VAR _imp3Text = IF ( _imp3 < 0, "net exports of " & FORMAT ( ABS ( _imp3 ), "0.0" ) & " TWh", "net imports of " & FORMAT ( _imp3, "0.0" ) & " TWh" )
+VAR _p1 =
+    "Coal still produced " & FORMAT ( _coal, "0.0" ) & "% of Poland's electricity in the 12 months to " & FORMAT ( _end, "mmmm yyyy" )
+        & ", against " & FORMAT ( _coalEU, "0.0" ) & "% across the EU, and its share " & IF ( _cchg >= 0, "rose", "fell" ) & " by " & FORMAT ( ABS ( _cchg ), "0.0" ) & " pp over the last year."
+VAR _p2 = "Gas produced " & FORMAT ( _gas, "0.0" ) & "% of electricity, up from " & FORMAT ( _gas3, "0.0" ) & "% three years earlier."
+VAR _p3 =
+    IF (
+        _imp < _imp3,
+        "Imports did not fill the gap: over the same three years Poland moved from " & _imp3Text & " to " & _impText & ".",
+        "Imports covered part of the gap: Poland moved from " & _imp3Text & " to " & _impText & "."
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _coal ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 8px'>"
+            & "<div style='font-size:16px;font-weight:600;margin-bottom:6px'>What this means</div>"
+            & "<div style='font-size:15px;line-height:1.55;color:#C9D4D9'>" & _p1 & " " & _p2 & " " & _p3 & "</div>"
+            & "<div style='font-size:12px;color:#8FA3AB;margin-top:8px'>Source: Ember monthly electricity data (CC BY 4.0), Jan 2016 to " & FORMAT ( _end, "mmm yyyy" )
+            & ". R12M = rolling 12 months. Fuel groups: coal = hard coal + lignite; renewables = wind, solar, hydro, bioenergy, other renewables; other fossil = oil and petroleum products, manufactured gases and waste (Ember definition).</div>"
+            & "</div>"
+    )
+
+// Page 3 takeaways with live numbers: intensity vs EU, change since 2016 for both, whether the relative gap widened, and emissions change over the last year. Needs area = Poland.
+HTML Takeaways Page 3 =
+VAR _int = [Emissions Intensity R12M g/kWh]
+VAR _eu = [Emissions Intensity R12M EU g/kWh]
+VAR _ratio = [Intensity vs EU Ratio]
+VAR _since = [Intensity Change since Baseline %]
+VAR _sinceEU = [Intensity Change since Baseline EU %]
+VAR _ratioBase = DIVIDE ( [Baseline Intensity g/kWh], CALCULATE ( [Baseline Intensity g/kWh], dim_area[area] = "EU" ) )
+VAR _em = [Emissions R12M MtCO2e]
+VAR _emChg = [Emissions R12M Change %]
+VAR _end = [Latest Data Month]
+VAR _p1 =
+    "Each kWh of electricity generated in Poland in the 12 months to " & FORMAT ( _end, "mmmm yyyy" ) & " came with " & FORMAT ( _int, "0" ) & " g of CO2e, against "
+        & FORMAT ( _eu, "0" ) & " g across the EU."
+VAR _p2 =
+    "Polish intensity has fallen " & FORMAT ( ABS ( _since ), "0.0%" ) & " since 2016, but the EU's fell " & FORMAT ( ABS ( _sinceEU ), "0.0%" ) & ", so Poland went from "
+        & FORMAT ( _ratioBase, "0.0" ) & " to " & FORMAT ( _ratio, "0.0" ) & " times the EU level."
+VAR _p3 =
+    "Over the last year emissions " & IF ( _emChg > 0, "rose ", "fell " ) & FORMAT ( ABS ( _emChg ), "0.0%" ) & " to " & FORMAT ( _em, "0.0" )
+        & " Mt CO2e. The scatter shows why progress has stalled: intensity follows coal's share almost exactly, so it only falls when coal does."
+RETURN
+    IF (
+        NOT ISBLANK ( _int ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 8px'>"
+            & "<div style='font-size:16px;font-weight:600;margin-bottom:6px'>What this means</div>"
+            & "<div style='font-size:15px;line-height:1.55;color:#C9D4D9'>" & _p1 & " " & _p2 & " " & _p3 & "</div>"
+            & "<div style='font-size:12px;color:#8FA3AB;margin-top:8px'>Source: Ember monthly electricity data (CC BY 4.0), Jan 2016 to " & FORMAT ( _end, "mmm yyyy" )
+            & ". Emissions are lifecycle emissions (they include building plants, so wind and solar are not zero). Intensity = emissions / generation.</div>"
+            & "</div>"
+    )
+
+// KPI tile: rolling-12-month coal share, change vs a year earlier (red if up), and a two-line sparkline of coal share, Poland green and EU blue, since Dec 2016. Needs area = Poland.
+HTML Tile Coal =
+VAR _v = [Coal Share R12M %]
+VAR _chg = [Coal Share R12M Change pp]
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _series =
+    FILTER (
+        ADDCOLUMNS (
+            _months,
+            "@pl", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Coal Share R12M %], dim_date[Date] = _m ),
+            "@eu", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Coal Share R12M EU %], dim_date[Date] = _m )
+        ),
+        NOT ISBLANK ( [@pl] ) && NOT ISBLANK ( [@eu] )
+    )
+VAR _x0 = MINX ( _series, dim_date[Month Start] )
+VAR _span = DATEDIFF ( _x0, MAXX ( _series, dim_date[Month Start] ), MONTH )
+VAR _min = MIN ( MINX ( _series, [@pl] ), MINX ( _series, [@eu] ) )
+VAR _max = MAX ( MAXX ( _series, [@pl] ), MAXX ( _series, [@eu] ) )
+VAR _ptsPL =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@pl] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+VAR _ptsEU =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@eu] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _v ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:15px;font-weight:600;color:#E8EEF0'>Coal share of electricity, 12 months</div>"
+            & "<div style='font-size:30px;font-weight:600;margin:2px 0 4px'>" & FORMAT ( _v, "0.0" ) & "%</div>"
+            & "<span style='font-size:13px;padding:3px 10px;border-radius:10px;background:" & IF ( _chg > 0, "rgba(240,112,106,0.15);color:#F0706A", "rgba(61,220,151,0.15);color:#3DDC97" ) & "'>"
+            & IF ( _chg > 0, "&#9650; ", IF ( _chg < 0, "&#9660; ", "" ) ) & FORMAT ( ABS ( _chg ), "0.0" ) & " pp vs a year earlier</span>"
+            & "<svg viewBox='0 0 100 28' preserveAspectRatio='none' width='100%' height='36' style='margin-top:8px'>"
+            & "<polyline points='" & _ptsEU & "' fill='none' stroke='#2459EA' stroke-width='1.5' vector-effect='non-scaling-stroke'/>"
+            & "<polyline points='" & _ptsPL & "' fill='none' stroke='#C32E2E' stroke-width='1.5' vector-effect='non-scaling-stroke'/>"
+            & "</svg>"
+            & "<div style='font-size:12px;color:#8FA3AB'><span style='color:#E06666'>Poland</span> vs <span style='color:#7FA0F7'>EU</span>, since Dec 2016</div>"
+            & "</div>"
+    )
+
+// KPI tile: EU rolling-12-month renewables share, Poland's gap to it as a pill, and a two-line sparkline (Poland green, EU blue #2459EA) since Dec 2016 on a shared scale. HTML/SVG for the HTML Content visual. Needs area = Poland.
+HTML Tile EU =
+VAR _eu = [Renewables Share R12M EU %]
+VAR _gap = [Renewables Gap to EU pp]
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _series =
+    FILTER (
+        ADDCOLUMNS (
+            _months,
+            "@pl", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Renewables Share R12M %], dim_date[Date] = _m ),
+            "@eu", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Renewables Share R12M EU %], dim_date[Date] = _m )
+        ),
+        NOT ISBLANK ( [@pl] ) && NOT ISBLANK ( [@eu] )
+    )
+VAR _x0 = MINX ( _series, dim_date[Month Start] )
+VAR _span = DATEDIFF ( _x0, MAXX ( _series, dim_date[Month Start] ), MONTH )
+VAR _min = MIN ( MINX ( _series, [@pl] ), MINX ( _series, [@eu] ) )
+VAR _max = MAX ( MAXX ( _series, [@pl] ), MAXX ( _series, [@eu] ) )
+VAR _ptsPL =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@pl] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+VAR _ptsEU =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@eu] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _eu ) && NOT ISBLANK ( _gap ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:15px;font-weight:600;color:#E8EEF0'>EU renewables share</div>"
+            & "<div style='font-size:30px;font-weight:600;margin:2px 0 4px'>" & FORMAT ( _eu, "0.0" ) & "%</div>"
+            & "<span style='font-size:13px;padding:3px 10px;border-radius:10px;background:rgba(36,89,234,0.22);color:#7FA0F7'>Poland " & FORMAT ( ABS ( _gap ), "0.0" ) & IF ( _gap >= 0, " pp behind", " pp ahead" ) & "</span>"
+            & "<svg viewBox='0 0 100 28' preserveAspectRatio='none' width='100%' height='36' style='margin-top:8px'>"
+            & "<polyline points='" & _ptsEU & "' fill='none' stroke='#2459EA' stroke-width='1.5' vector-effect='non-scaling-stroke'/>"
+            & "<polyline points='" & _ptsPL & "' fill='none' stroke='#3DDC97' stroke-width='1.5' vector-effect='non-scaling-stroke'/></svg>"
+            & "<div style='font-size:12px;color:#8FA3AB'><span style='color:#3DDC97'>Poland</span> vs <span style='color:#7FA0F7'>EU</span>, since Dec 2016</div>"
+            & "</div>"
+    )
+
+// KPI tile: emissions over the latest 12 months (MtCO2e), % change vs a year earlier (red if up), and a sparkline since Dec 2016. Needs area = Poland.
+HTML Tile Emissions =
+VAR _v = [Emissions R12M MtCO2e]
+VAR _chg = [Emissions R12M Change %]
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _series =
+    FILTER (
+        ADDCOLUMNS ( _months, "@v", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Emissions R12M MtCO2e], dim_date[Date] = _m ) ),
+        NOT ISBLANK ( [@v] )
+    )
+VAR _x0 = MINX ( _series, dim_date[Month Start] )
+VAR _span = DATEDIFF ( _x0, MAXX ( _series, dim_date[Month Start] ), MONTH )
+VAR _min = MINX ( _series, [@v] )
+VAR _max = MAXX ( _series, [@v] )
+VAR _pts =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@v] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _v ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:15px;font-weight:600;color:#E8EEF0'>Emissions from electricity, 12 months</div>"
+            & "<div style='font-size:30px;font-weight:600;margin:2px 0 4px'>" & FORMAT ( _v, "0.0" ) & "<span style='font-size:16px;font-weight:400;color:#8FA3AB'> Mt CO2e</span></div>"
+            & "<span style='font-size:13px;padding:3px 10px;border-radius:10px;background:" & IF ( _chg > 0, "rgba(240,112,106,0.15);color:#F0706A", "rgba(61,220,151,0.15);color:#3DDC97" ) & "'>"
+            & IF ( _chg > 0, "&#9650; ", IF ( _chg < 0, "&#9660; ", "" ) ) & FORMAT ( ABS ( _chg ), "0.0%" ) & " vs a year earlier</span>"
+            & "<svg viewBox='0 0 100 28' preserveAspectRatio='none' width='100%' height='36' style='margin-top:8px'>"
+            & "<polyline points='" & _pts & "' fill='none' stroke='#C9D4D9' stroke-width='1.5' vector-effect='non-scaling-stroke'/>"
+            & "</svg>"
+            & "<div style='font-size:12px;color:#8FA3AB'>Poland, since Dec 2016</div>"
+            & "</div>"
+    )
+
+// KPI tile: gap to the 2030 target in pp, change vs a year earlier as a pill (green if the gap narrowed), and a sparkline of the monthly rolling-12-month gap since Dec 2016. HTML/SVG for the HTML Content visual. Needs area = Poland.
+HTML Tile Gap =
+VAR _v = [Target Gap pp]
+VAR _chg = - [Renewables Share R12M Change pp]
+VAR _good = _chg <= 0
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _series =
+    FILTER (
+        ADDCOLUMNS ( _months, "@v", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Target Gap pp], dim_date[Date] = _m ) ),
+        NOT ISBLANK ( [@v] )
+    )
+VAR _x0 = MINX ( _series, dim_date[Month Start] )
+VAR _span = DATEDIFF ( _x0, MAXX ( _series, dim_date[Month Start] ), MONTH )
+VAR _min = MINX ( _series, [@v] )
+VAR _max = MAXX ( _series, [@v] )
+VAR _pts =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@v] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _v ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:15px;font-weight:600;color:#E8EEF0'>Gap to 2030 target</div>"
+            & "<div style='font-size:30px;font-weight:600;margin:2px 0 4px'>" & FORMAT ( _v, "0.0" ) & " pp</div>"
+            & "<span style='font-size:13px;padding:3px 10px;border-radius:10px;background:" & IF ( _good, "rgba(61,220,151,0.15);color:#3DDC97", "rgba(240,112,106,0.15);color:#F0706A" ) & "'>"
+            & IF ( _good, "&#9660; ", "&#9650; " ) & FORMAT ( ABS ( _chg ), "0.0" ) & " pp vs a year earlier</span>"
+            & "<svg viewBox='0 0 100 28' preserveAspectRatio='none' width='100%' height='36' style='margin-top:8px'>"
+            & "<polyline points='" & _pts & "' fill='none' stroke='#3DDC97' stroke-width='1.5' vector-effect='non-scaling-stroke'/></svg>"
+            & "<div style='font-size:12px;color:#8FA3AB'>Since Dec 2016</div>"
+            & "</div>"
+    )
+
+// KPI tile: rolling-12-month gas share, change vs a year earlier, and a sparkline of Poland's gas share since Dec 2016. Needs area = Poland.
+HTML Tile Gas =
+VAR _v = [Gas Share R12M %]
+VAR _chg = [Gas Share R12M Change pp]
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _series =
+    FILTER (
+        ADDCOLUMNS ( _months, "@v", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Gas Share R12M %], dim_date[Date] = _m ) ),
+        NOT ISBLANK ( [@v] )
+    )
+VAR _x0 = MINX ( _series, dim_date[Month Start] )
+VAR _span = DATEDIFF ( _x0, MAXX ( _series, dim_date[Month Start] ), MONTH )
+VAR _min = MINX ( _series, [@v] )
+VAR _max = MAXX ( _series, [@v] )
+VAR _pts =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@v] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _v ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:15px;font-weight:600;color:#E8EEF0'>Gas share of electricity, 12 months</div>"
+            & "<div style='font-size:30px;font-weight:600;margin:2px 0 4px'>" & FORMAT ( _v, "0.0" ) & "%</div>"
+            & "<span style='font-size:13px;padding:3px 10px;border-radius:10px;background:" & "rgba(242,184,75,0.15);color:#F2B84B" & "'>"
+            & IF ( _chg > 0, "&#9650; ", IF ( _chg < 0, "&#9660; ", "" ) ) & FORMAT ( ABS ( _chg ), "0.0" ) & " pp vs a year earlier</span>"
+            & "<svg viewBox='0 0 100 28' preserveAspectRatio='none' width='100%' height='36' style='margin-top:8px'>"
+            & "<polyline points='" & _pts & "' fill='none' stroke='#F2B84B' stroke-width='1.5' vector-effect='non-scaling-stroke'/>"
+            & "</svg>"
+            & "<div style='font-size:12px;color:#8FA3AB'>Poland, since Dec 2016</div>"
+            & "</div>"
+    )
+
+// KPI tile: net imports over the latest 12 months (negative = net exporter), with a sparkline since Dec 2016 and a dashed zero line. Needs area = Poland.
+HTML Tile Imports =
+VAR _v = [Net Imports R12M TWh]
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _series =
+    FILTER (
+        ADDCOLUMNS ( _months, "@v", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Net Imports R12M TWh], dim_date[Date] = _m ) ),
+        NOT ISBLANK ( [@v] )
+    )
+VAR _x0 = MINX ( _series, dim_date[Month Start] )
+VAR _span = DATEDIFF ( _x0, MAXX ( _series, dim_date[Month Start] ), MONTH )
+VAR _min = MINX ( _series, [@v] )
+VAR _max = MAXX ( _series, [@v] )
+VAR _zero = 26 - DIVIDE ( 0 - _min, _max - _min ) * 24
+VAR _pts =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@v] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _v ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:15px;font-weight:600;color:#E8EEF0'>Net imports, 12 months</div>"
+            & "<div style='font-size:30px;font-weight:600;margin:2px 0 4px'>" & FORMAT ( _v, "0.0" ) & " TWh</div>"
+            & "<span style='font-size:13px;padding:3px 10px;border-radius:10px;background:rgba(143,163,171,0.15);color:#8FA3AB'>" & IF ( _v < 0, "Net exporter", "Net importer" ) & " over the year</span>"
+            & "<svg viewBox='0 0 100 28' preserveAspectRatio='none' width='100%' height='36' style='margin-top:8px'>"
+            & IF ( _min < 0 && _max > 0, "<line x1='0' x2='100' y1='" & FORMAT ( _zero, "0.0" ) & "' y2='" & FORMAT ( _zero, "0.0" ) & "' stroke='#5E6E75' stroke-width='1' stroke-dasharray='2 2' vector-effect='non-scaling-stroke'/>" )
+            & "<polyline points='" & _pts & "' fill='none' stroke='#C9D4D9' stroke-width='1.5' vector-effect='non-scaling-stroke'/>"
+            & "</svg>"
+            & "<div style='font-size:12px;color:#8FA3AB'>Poland, since Dec 2016. Below the dashed line = net exports</div>"
+            & "</div>"
+    )
+
+// KPI tile: % change in emissions intensity since Dec 2016 for Poland and the EU, with a two-line sparkline (Poland green, EU blue) on a shared scale. Needs area = Poland.
+HTML Tile Intensity Trend =
+VAR _pl = [Intensity Change since Baseline %]
+VAR _eu = [Intensity Change since Baseline EU %]
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _series =
+    FILTER (
+        ADDCOLUMNS (
+            _months,
+            "@pl", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Emissions Intensity R12M g/kWh], dim_date[Date] = _m ),
+            "@eu", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Emissions Intensity R12M EU g/kWh], dim_date[Date] = _m )
+        ),
+        NOT ISBLANK ( [@pl] ) && NOT ISBLANK ( [@eu] )
+    )
+VAR _x0 = MINX ( _series, dim_date[Month Start] )
+VAR _span = DATEDIFF ( _x0, MAXX ( _series, dim_date[Month Start] ), MONTH )
+VAR _min = MIN ( MINX ( _series, [@pl] ), MINX ( _series, [@eu] ) )
+VAR _max = MAX ( MAXX ( _series, [@pl] ), MAXX ( _series, [@eu] ) )
+VAR _ptsPL =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@pl] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+VAR _ptsEU =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@eu] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _pl ) && NOT ISBLANK ( _eu ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:15px;font-weight:600;color:#E8EEF0'>Change in carbon intensity since 2016</div>"
+            & "<div style='font-size:30px;font-weight:600;margin:2px 0 4px'>" & FORMAT ( _pl, "+0.0%;-0.0%" ) & "<span style='font-size:16px;font-weight:400;color:#8FA3AB'> / EU " & FORMAT ( _eu, "+0.0%;-0.0%" ) & "</span></div>"
+            & "<span style='font-size:13px;padding:3px 10px;border-radius:10px;background:rgba(36,89,234,0.22);color:#7FA0F7'>" & IF ( _pl > _eu, "EU falling faster", "Poland falling faster" ) & "</span>"
+            & "<svg viewBox='0 0 100 28' preserveAspectRatio='none' width='100%' height='36' style='margin-top:8px'>"
+            & "<polyline points='" & _ptsEU & "' fill='none' stroke='#2459EA' stroke-width='1.5' vector-effect='non-scaling-stroke'/>"
+            & "<polyline points='" & _ptsPL & "' fill='none' stroke='#C9D4D9' stroke-width='1.5' vector-effect='non-scaling-stroke'/>"
+            & "</svg>"
+            & "<div style='font-size:12px;color:#8FA3AB'><span style='color:#C9D4D9'>Poland</span> vs <span style='color:#7FA0F7'>EU</span>, g CO2e per kWh since Dec 2016</div>"
+            & "</div>"
+    )
+
+// KPI tile: achieved pace (3-year average, pp per year) against the pace required to reach the target, Pace Ratio as a pill (green at 100% or more, amber 50-99%, red under 50%), and a sparkline of the achieved pace since Dec 2019. HTML/SVG for the HTML Content visual. Needs area = Poland.
+HTML Tile Pace =
+VAR _ach = [Achieved Pace pp per Year]
+VAR _req = [Required Pace pp per Year]
+VAR _ratio = [Pace Ratio]
+VAR _pill =
+    SWITCH (
+        TRUE (),
+        _ratio >= 1, "rgba(61,220,151,0.15);color:#3DDC97",
+        _ratio >= 0.5, "rgba(242,184,75,0.15);color:#F2B84B",
+        "rgba(240,112,106,0.15);color:#F0706A"
+    )
+VAR _last = CALCULATE ( MAX ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) )
+VAR _first = EDATE ( CALCULATE ( MIN ( fact_power_monthly[month_start] ), REMOVEFILTERS ( dim_date ) ), 11 )
+VAR _months = CALCULATETABLE ( VALUES ( dim_date[Month Start] ), REMOVEFILTERS ( dim_date ), dim_date[Month Start] >= _first, dim_date[Month Start] <= _last )
+VAR _series =
+    FILTER (
+        ADDCOLUMNS ( _months, "@v", VAR _m = dim_date[Month Start] RETURN CALCULATE ( [Achieved Pace pp per Year], dim_date[Date] = _m ) ),
+        NOT ISBLANK ( [@v] )
+    )
+VAR _x0 = MINX ( _series, dim_date[Month Start] )
+VAR _span = DATEDIFF ( _x0, MAXX ( _series, dim_date[Month Start] ), MONTH )
+VAR _min = MINX ( _series, [@v] )
+VAR _max = MAXX ( _series, [@v] )
+VAR _pts =
+    CONCATENATEX (
+        _series,
+        FORMAT ( DIVIDE ( DATEDIFF ( _x0, dim_date[Month Start], MONTH ), _span ) * 100, "0.0" ) & "," & FORMAT ( 26 - DIVIDE ( [@v] - _min, _max - _min ) * 24, "0.0" ),
+        " ",
+        dim_date[Month Start], ASC
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( _ach ) && NOT ISBLANK ( _req ),
+        "<div style='font-family:Segoe UI,sans-serif;color:#E8EEF0;padding:4px 6px'>"
+            & "<div style='font-size:15px;font-weight:600;color:#E8EEF0'>Pace, pp a year (3-year average)</div>"
+            & "<div style='font-size:30px;font-weight:600;margin:2px 0 4px'>" & FORMAT ( _ach, "0.0" ) & "<span style='font-size:16px;font-weight:400;color:#8FA3AB'> / " & FORMAT ( _req, "0.0" ) & " needed</span></div>"
+            & "<span style='font-size:13px;padding:3px 10px;border-radius:10px;background:" & _pill & "'>" & FORMAT ( _ratio, "0%" ) & " of the required pace</span>"
+            & "<svg viewBox='0 0 100 28' preserveAspectRatio='none' width='100%' height='36' style='margin-top:8px'>"
+            & "<polyline points='" & _pts & "' fill='none' stroke='#3DDC97' stroke-width='1.5' vector-effect='non-scaling-stroke'/></svg>"
+            & "<div style='font-size:12px;color:#8FA3AB'>Since Dec 2019</div>"
+            & "</div>"
+    )
