@@ -72,11 +72,11 @@ Every measure was checked against a number produced by a separate calculation in
 | **2. Coal** | How fast is coal falling, and what is replacing it? |
 | **3. Emissions** | Is the carbon intensity of Polish electricity falling, and how does it compare with the EU? |
 
-[Page 1: On track?] <img width="1920" height="1080" alt="Strategic Dashboard On track" src="https://github.com/user-attachments/assets/fbbd2620-dbb2-4e05-add4-a8d6ae46193e" />
-[Page 2: Coal] <img width="1920" height="1080" alt="Strategic Dashboard Coal" src="https://github.com/user-attachments/assets/fb4a01c5-1c6d-4aad-acca-870a52d4d4c6" />
-[Page 3: Emissions] <img width="1920" height="1080" alt="Strategic Dashboard Emissions" src="https://github.com/user-attachments/assets/237692d3-9068-48a8-88b3-aaa67b8c9698" />
+Page 1: On track? <img width="1920" height="1080" alt="Strategic Dashboard On track" src="https://github.com/user-attachments/assets/fbbd2620-dbb2-4e05-add4-a8d6ae46193e" />
+Page 2: Coal <img width="1920" height="1080" alt="Strategic Dashboard Coal" src="https://github.com/user-attachments/assets/fb4a01c5-1c6d-4aad-acca-870a52d4d4c6" />
+Page 3: Emissions <img width="1920" height="1080" alt="Strategic Dashboard Emissions" src="https://github.com/user-attachments/assets/237692d3-9068-48a8-88b3-aaa67b8c9698" />
 
-A PDF of all three pages is in [`Ember Power Strategic Dashboard.pdf`]
+A PDF of all three pages is in [Ember Power Strategic Dashboard.pdf](https://github.com/user-attachments/files/35823393/Ember.Power.Strategic.Dashboard.pdf)
 
 ---
 
@@ -383,11 +383,9 @@ The data cannot answer these. They are what I would want to look at next.
 ├── Ember Power Strategic Dashboard.SemanticModel/  # model: tables, relationships, measures
 ├── Ember Power Strategic Dashboard.pdf         # export of the three pages
 ├── Poland_Power_Dark_theme.json                # report theme
-├── data/
-│   └── release_generation_monthly_lower.csv    # Ember Europe monthly data, as downloaded (CC BY 4.0)
+│── release_generation_monthly_lower.csv    # Ember Europe monthly data, as downloaded (CC BY 4.0)
 ├── dax/
-│   └── strategic_dashboard_measures.txt        # all 73 measures with descriptions
-├── images/                                     # page screenshots
+│   └── strategic_dashboard_measures.txt        # all 73 measures with descriptions                  
 └── sql/
     ├── 00_raw_table_schema.json                # schema for the BigQuery upload
     ├── 01_fact_power_monthly.sql
